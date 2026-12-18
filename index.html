@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>K'Shop — интернет-магазин</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container header__inner">
+      <a class="logo" href="#top">K'Shop</a>
+
+      <input
+        class="search"
+        type="search"
+        id="search"
+        placeholder="Поиск товара..."
+        aria-label="Поиск товара"
+      >
+
+      <button class="cart-button" id="cart-toggle" type="button">
+        Корзина <span class="cart-button__count" id="cart-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container" id="top">
+    <!-- Форма добавления товара -->
+    <section class="panel" aria-labelledby="add-title">
+      <h2 id="add-title">Добавить товар</h2>
+      <form class="form" id="product-form" novalidate>
+        <div class="form__row">
+          <label>
+            Название *
+            <input type="text" name="title" required maxlength="60" placeholder="Например: Наушники">
+          </label>
+          <label>
+            Цена, ₽ *
+            <input type="number" name="price" required min="1" step="1" placeholder="2990">
+          </label>
+        </div>
+
+        <div class="form__row">
+          <label>
+            Категория
+            <input type="text" name="category" maxlength="40" placeholder="Электроника">
+          </label>
+          <label>
+            Ссылка на картинку
+            <input type="url" name="image" placeholder="https://...">
+          </label>
+        </div>
+
+        <label>
+          Описание
+          <textarea name="description" rows="2" maxlength="200" placeholder="Короткое описание товара"></textarea>
+        </label>
+
+        <p class="form__error" id="form-error" role="alert" hidden></p>
+
+        <button class="button" type="submit">Добавить в каталог</button>
+      </form>
+    </section>
+
+    <!-- Каталог -->
+    <section aria-labelledby="catalog-title">
+      <div class="section-head">
+        <h2 id="catalog-title">Каталог</h2>
+        <span class="muted" id="products-count"></span>
+      </div>
+      <div class="grid" id="products"></div>
+      <p class="empty" id="empty-state" hidden>Товаров пока нет — добавьте первый через форму выше.</p>
+    </section>
+  </main>
+
+  <!-- Корзина -->
+  <aside class="cart" id="cart" aria-label="Корзина" hidden>
+    <div class="cart__head">
+      <h2>Корзина</h2>
+      <button class="icon-button" id="cart-close" type="button" aria-label="Закрыть корзину">✕</button>
+    </div>
+    <ul class="cart__list" id="cart-list"></ul>
+    <div class="cart__total">
+      <span>Итого:</span>
+      <strong id="cart-total">0 ₽</strong>
+    </div>
+    <button class="button button--full" id="checkout" type="button">Оформить заказ</button>
+  </aside>
+  <div class="overlay" id="overlay" hidden></div>
+
+  <footer class="footer">
+    <div class="container">
+      <p>K'Shop — учебный проект. Git Flow · v1.0.0</p>
+    </div>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
