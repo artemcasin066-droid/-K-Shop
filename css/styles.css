@@ -362,3 +362,19 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== Аккаунт / регистрация ===== */
+.auth-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.auth-head h2 { margin: 0; }
+.auth-user { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.auth-user__text { margin: 0; }
+.tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.tab {
+  padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--bg); color: var(--text); font: inherit; cursor: pointer;
+}
+.tab--active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.notice {
+  margin: -8px 0 24px; padding: 14px 16px;
+  background: #eef2ff; color: #33406a; border: 1px solid #dbe3ff; border-radius: var(--radius);
+}

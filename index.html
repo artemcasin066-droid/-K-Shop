@@ -26,8 +26,58 @@
   </header>
 
   <main class="container" id="top">
-    <!-- Форма добавления товара -->
-    <section class="panel" aria-labelledby="add-title">
+    <!-- Аккаунт: регистрация / вход -->
+    <section class="panel" aria-labelledby="auth-title">
+      <div class="auth-head">
+        <h2 id="auth-title">Аккаунт</h2>
+        <p class="muted" id="auth-status">Войдите, чтобы добавлять товары.</p>
+      </div>
+
+      <div id="auth-guest">
+        <div class="tabs" role="tablist" aria-label="Вход или регистрация">
+          <button class="tab tab--active" type="button" data-tab="login" role="tab" aria-selected="true">Вход</button>
+          <button class="tab" type="button" data-tab="register" role="tab" aria-selected="false">Регистрация</button>
+        </div>
+
+        <form class="form" id="login-form">
+          <label>
+            Email
+            <input type="email" name="email" required placeholder="you@example.com" autocomplete="email">
+          </label>
+          <label>
+            Пароль
+            <input type="password" name="password" required placeholder="Ваш пароль" autocomplete="current-password">
+          </label>
+          <p class="form__error" id="login-error" role="alert" hidden></p>
+          <button class="button" type="submit">Войти</button>
+        </form>
+
+        <form class="form" id="register-form" hidden>
+          <label>
+            Имя
+            <input type="text" name="name" required maxlength="40" placeholder="Ваше имя" autocomplete="name">
+          </label>
+          <label>
+            Email
+            <input type="email" name="email" required placeholder="you@example.com" autocomplete="email">
+          </label>
+          <label>
+            Пароль
+            <input type="password" name="password" required minlength="4" placeholder="Минимум 4 символа" autocomplete="new-password">
+          </label>
+          <p class="form__error" id="register-error" role="alert" hidden></p>
+          <button class="button" type="submit">Зарегистрироваться</button>
+        </form>
+      </div>
+
+      <div id="auth-user" class="auth-user" hidden>
+        <p class="auth-user__text">Вы вошли как <strong id="user-name"></strong> (<span id="user-email"></span>)</p>
+        <button class="button button--ghost" id="logout" type="button">Выйти</button>
+      </div>
+    </section>
+
+    <!-- Форма добавления товара (доступна после входа) -->
+    <section class="panel" aria-labelledby="add-title" id="add-product-panel" hidden>
       <h2 id="add-title">Добавить товар</h2>
       <form class="form" id="product-form" novalidate>
         <div class="form__row">
@@ -63,6 +113,8 @@
       </form>
     </section>
 
+    <p class="notice" id="login-notice">Чтобы добавить товар, <strong>войдите</strong> или <strong>зарегистрируйтесь</strong> выше.</p>
+
     <!-- Каталог -->
     <section aria-labelledby="catalog-title">
       <div class="section-head">
@@ -70,7 +122,7 @@
         <span class="muted" id="products-count"></span>
       </div>
       <div class="grid" id="products"></div>
-      <p class="empty" id="empty-state" hidden>Товаров пока нет — добавьте первый через форму выше.</p>
+      <p class="empty" id="empty-state" hidden>Товаров пока нет.</p>
     </section>
   </main>
 

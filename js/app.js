@@ -1,14 +1,15 @@
 /**
- * K'Shop — логика каталога и корзины.
- * Данные хранятся в localStorage, поэтому товары не пропадают после перезагрузки.
+ * K'Shop — каталог, корзина и простая регистрация/вход.
+ * Данные хранятся в localStorage (учебный проект, без сервера).
  */
 
 const STORAGE_KEYS = {
   products: "kshop.products",
   cart: "kshop.cart",
+  users: "kshop.users",
+  currentUser: "kshop.currentUser",
 };
 
-/** Стартовый набор товаров, если каталог пуст. */
 const DEFAULT_PRODUCTS = [
   {
     id: "p1",
@@ -53,6 +54,8 @@ function save(key, value) {
 
 let products = load(STORAGE_KEYS.products, null) ?? DEFAULT_PRODUCTS;
 let cart = load(STORAGE_KEYS.cart, []);
+let users = load(STORAGE_KEYS.users, []);
+let currentUser = load(STORAGE_KEYS.currentUser, null);
 
 if (!localStorage.getItem(STORAGE_KEYS.products)) {
   save(STORAGE_KEYS.products, products);
@@ -68,6 +71,10 @@ const formatPrice = (value) =>
   }).format(value);
 
 const uid = () => `p_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`;
+const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
+
+// Простое кодирование для учебного проекта (не для продакшена)
+const encodePassword = (value) => btoa(unescape(encodeURIComponent(String(value))));
 
 /* ===== DOM ===== */
 
@@ -86,17 +93,142 @@ const els = {
   cartClose: document.getElementById("cart-close"),
   overlay: document.getElementById("overlay"),
   checkout: document.getElementById("checkout"),
+
+  // auth
+  authStatus: document.getElementById("auth-status"),
+  authGuest: document.getElementById("auth-guest"),
+  authUser: document.getElementById("auth-user"),
+  userName: document.getElementById("user-name"),
+  userEmail: document.getElementById("user-email"),
+  loginForm: document.getElementById("login-form"),
+  registerForm: document.getElementById("register-form"),
+  loginError: document.getElementById("login-error"),
+  registerError: document.getElementById("register-error"),
+  logout: document.getElementById("logout"),
+  addProductPanel: document.getElementById("add-product-panel"),
+  loginNotice: document.getElementById("login-notice"),
+  tabs: Array.from(document.querySelectorAll(".tab[data-tab]")),
 };
 
-/* ===== Отрисовка каталога ===== */
+/* ===== Аккаунт ===== */
+
+function showAuthError(target, message) {
+  target.textContent = message;
+  target.hidden = !message;
+}
+
+function isLoggedIn() {
+  return Boolean(currentUser && currentUser.email);
+}
+
+function renderAuth() {
+  const loggedIn = isLoggedIn();
+
+  els.authGuest.hidden = loggedIn;
+  els.authUser.hidden = !loggedIn;
+  els.addProductPanel.hidden = !loggedIn;
+  els.loginNotice.hidden = loggedIn;
+
+  if (loggedIn) {
+    els.userName.textContent = currentUser.name || "Пользователь";
+    els.userEmail.textContent = currentUser.email;
+    els.authStatus.textContent = "Вы вошли в аккаунт. Теперь можно добавлять товары.";
+  } else {
+    els.authStatus.textContent = "Войдите, чтобы добавлять товары.";
+  }
+}
+
+function setSession(user) {
+  currentUser = { name: user.name, email: user.email };
+  save(STORAGE_KEYS.currentUser, currentUser);
+  renderAuth();
+}
+
+function clearSession() {
+  currentUser = null;
+  localStorage.removeItem(STORAGE_KEYS.currentUser);
+  renderAuth();
+}
+
+function switchTab(tabName) {
+  const isLogin = tabName === "login";
+  els.loginForm.hidden = !isLogin;
+  els.registerForm.hidden = isLogin;
+  els.tabs.forEach((btn) => {
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle("tab--active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  showAuthError(els.loginError, "");
+  showAuthError(els.registerError, "");
+}
+
+els.tabs.forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+els.registerForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  showAuthError(els.registerError, "");
+
+  const data = new FormData(els.registerForm);
+  const name = String(data.get("name") || "").trim();
+  const email = normalizeEmail(data.get("email"));
+  const password = String(data.get("password") || "");
+
+  if (name.length < 2) {
+    showAuthError(els.registerError, "Введите имя (минимум 2 символа).");
+    return;
+  }
+  if (!email.includes("@")) {
+    showAuthError(els.registerError, "Введите корректный email.");
+    return;
+  }
+  if (password.length < 4) {
+    showAuthError(els.registerError, "Пароль должен быть не короче 4 символов.");
+    return;
+  }
+  if (users.some((u) => normalizeEmail(u.email) === email)) {
+    showAuthError(els.registerError, "Пользователь с таким email уже зарегистрирован.");
+    return;
+  }
+
+  const user = { name, email, password: encodePassword(password) };
+  users.push(user);
+  save(STORAGE_KEYS.users, users);
+  els.registerForm.reset();
+  setSession(user);
+});
+
+els.loginForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  showAuthError(els.loginError, "");
+
+  const data = new FormData(els.loginForm);
+  const email = normalizeEmail(data.get("email"));
+  const password = String(data.get("password") || "");
+
+  const user = users.find((u) => normalizeEmail(u.email) === email);
+  if (!user || user.password !== encodePassword(password)) {
+    showAuthError(els.loginError, "Неверный email или пароль.");
+    return;
+  }
+
+  els.loginForm.reset();
+  setSession(user);
+});
+
+els.logout.addEventListener("click", () => {
+  clearSession();
+  switchTab("login");
+});
+
+/* ===== Каталог ===== */
 
 function renderProducts() {
   const query = els.search.value.trim().toLowerCase();
   const visible = products.filter((p) =>
-    [p.title, p.category, p.description]
-      .join(" ")
-      .toLowerCase()
-      .includes(query)
+    [p.title, p.category, p.description].join(" ").toLowerCase().includes(query)
   );
 
   els.products.innerHTML = "";
@@ -112,7 +244,6 @@ function renderProducts() {
     const image = document.createElement("div");
     image.className = "card__image";
     if (product.image) {
-      // JSON.stringify экранирует кавычки и спецсимволы — безопасно для CSS
       image.style.backgroundImage = `url(${JSON.stringify(product.image)})`;
     } else {
       image.textContent = "Нет фото";
@@ -161,10 +292,8 @@ function renderProducts() {
   els.products.append(fragment);
 }
 
-/* ===== Товары ===== */
-
 function addProduct(data) {
-  products = [{ id: uid(), ...data }, ...products];
+  products = [{ id: uid(), ...data, owner: currentUser?.email || "" }, ...products];
   save(STORAGE_KEYS.products, products);
   renderProducts();
 }
@@ -218,7 +347,6 @@ function cartTotal() {
 
 function renderCart() {
   els.cartList.innerHTML = "";
-
   let count = 0;
 
   for (const item of cart) {
@@ -268,7 +396,7 @@ function closeCart() {
   els.overlay.hidden = true;
 }
 
-/* ===== Форма ===== */
+/* ===== Форма товара ===== */
 
 function showError(message) {
   els.formError.textContent = message;
@@ -277,6 +405,12 @@ function showError(message) {
 
 els.form.addEventListener("submit", (event) => {
   event.preventDefault();
+  showError("");
+
+  if (!isLoggedIn()) {
+    showError("Сначала войдите в аккаунт, чтобы добавлять товары.");
+    return;
+  }
 
   const data = new FormData(els.form);
   const title = String(data.get("title") || "").trim();
@@ -301,7 +435,6 @@ els.form.addEventListener("submit", (event) => {
   });
 
   els.form.reset();
-  showError("");
   els.form.querySelector('input[name="title"]').focus();
 });
 
@@ -331,5 +464,6 @@ document.addEventListener("keydown", (event) => {
 
 /* ===== Старт ===== */
 
+renderAuth();
 renderProducts();
 renderCart();
